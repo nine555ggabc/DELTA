@@ -1,0 +1,249 @@
+-- ตรวจสอบการใช้งาน Delta Executor
+if not syn and not PROTOSENSE and not Delta and not fluxus then
+    game.StarterGui:SetCore("SendNotification", {
+        Title = "Delta iOS Script";
+        Text = "⚠️ กรุณาใช้รันผ่าน Delta Executor เท่านั้น!";
+        Duration = 5;
+    })
+end
+
+-- สร้างหน้าต่าง UI เมนูหลัก
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DeltaProGui"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 20, 35)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.5, -225, 0.5, -175)
+MainFrame.Size = UDim2.new(0, 450, 0, 300)
+MainFrame.Active = true
+MainFrame.Draggable = true -- รองรับการลากด้วยหน้าจอสัมผัส
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 10)
+UICorner.Parent = MainFrame
+
+local TopBar = Instance.new("Frame")
+TopBar.Parent = MainFrame
+TopBar.BackgroundColor3 = Color3.fromRGB(20, 28, 48)
+TopBar.Size = UDim2.new(1, 0, 0, 45)
+
+local TopBarCorner = Instance.new("UICorner")
+TopBarCorner.CornerRadius = UDim.new(0, 10)
+TopBarCorner.Parent = TopBar
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Parent = TopBar
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Position = UDim2.new(0, 15, 0, 0)
+TitleLabel.Size = UDim2.new(1, -15, 1, 0)
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Text = "SETTINGS — AIM & CROSSHAIR"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 15
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Parent = TopBar
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseButton.Position = UDim2.new(1, -35, 0.5, -12)
+CloseButton.Size = UDim2.new(0, 24, 0, 24)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextSize = 14
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 6)
+CloseCorner.Parent = CloseButton
+
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+local ContentScroll = Instance.new("ScrollingFrame")
+ContentScroll.Parent = MainFrame
+ContentScroll.BackgroundTransparency = 1
+ContentScroll.Position = UDim2.new(0, 10, 0, 55)
+ContentScroll.Size = UDim2.new(1, -20, 1, -65)
+ContentScroll.CanvasSize = UDim2.new(0, 0, 0, 200)
+ContentScroll.ScrollBarThickness = 4
+
+-- ฟังก์ชันสร้างปุ่ม Toggle
+local function createToggle(name, posY, callback)
+    local Label = Instance.new("TextLabel")
+    Label.Parent = ContentScroll
+    Label.BackgroundTransparency = 1
+    Label.Position = UDim2.new(0, 10, 0, posY)
+    Label.Size = UDim2.new(0, 250, 0, 35)
+    Label.Font = Enum.Font.GothamSemibold
+    Label.Text = name
+    Label.TextColor3 = Color3.fromRGB(220, 225, 240)
+    Label.TextSize = 14
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Parent = ContentScroll
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 50, 75)
+    ToggleBtn.Position = UDim2.new(1, -70, 0, posY + 2)
+    ToggleBtn.Size = UDim2.new(0, 60, 0, 30)
+    ToggleBtn.Font = Enum.Font.GothamBold
+    ToggleBtn.Text = "OFF"
+    ToggleBtn.TextColor3 = Color3.fromRGB(180, 190, 210)
+    ToggleBtn.TextSize = 12
+
+    local BtnCorner = Instance.new("UICorner")
+    BtnCorner.CornerRadius = UDim.new(0, 6)
+    BtnCorner.Parent = ToggleBtn
+
+    local active = false
+    ToggleBtn.MouseButton1Click:Connect(function()
+        active = not active
+        if active then
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+            ToggleBtn.Text = "ON"
+            ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(40, 50, 75)
+            ToggleBtn.Text = "OFF"
+            ToggleBtn.TextColor3 = Color3.fromRGB(180, 190, 210)
+        end
+        callback(active)
+    end)
+end
+
+-- ==========================================
+-- 🎯 1. ระบบ CROSSHAIR (กลางจอเป๊ะ)
+-- ==========================================
+local CrosshairGui = Instance.new("ScreenGui")
+CrosshairGui.Name = "CustomCrosshair"
+CrosshairGui.Parent = game.CoreGui
+CrosshairGui.Enabled = false
+
+-- วงกลมรอบนอก
+local OuterCircle = Instance.new("Frame")
+OuterCircle.Parent = CrosshairGui
+OuterCircle.BackgroundTransparency = 1
+OuterCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+OuterCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+OuterCircle.Size = UDim2.new(0, 50, 0, 50)
+
+local CircleCorner = Instance.new("UICorner")
+CircleCorner.CornerRadius = UDim.new(1, 0)
+CircleCorner.Parent = OuterCircle
+
+local CircleStroke = Instance.new("UIStroke")
+CircleStroke.Color = Color3.fromRGB(255, 0, 0)
+CircleStroke.Thickness = 2
+CircleStroke.Parent = OuterCircle
+
+-- เส้นกากบาทแนวนอน
+local HLine = Instance.new("Frame")
+HLine.Parent = CrosshairGui
+HLine.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+HLine.BorderSizePixel = 0
+HLine.AnchorPoint = Vector2.new(0.5, 0.5)
+HLine.Position = UDim2.new(0.5, 0, 0.5, 0)
+HLine.Size = UDim2.new(0, 24, 0, 2)
+
+-- เส้นกากบาทแนวตั้ง
+local VLine = Instance.new("Frame")
+VLine.Parent = CrosshairGui
+VLine.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+VLine.BorderSizePixel = 0
+VLine.AnchorPoint = Vector2.new(0.5, 0.5)
+VLine.Position = UDim2.new(0.5, 0, 0.5, 0)
+VLine.Size = UDim2.new(0, 2, 0, 24)
+
+createToggle("1. Custom Crosshair (เป้าเล็ง)", 10, function(state)
+    CrosshairGui.Enabled = state
+end)
+
+-- ==========================================
+-- 🔒 2. ระบบ LOCK HEAD (ล็อคหัวจริงจัง)
+-- ==========================================
+createToggle("2. Aim Lock Head (ล็อคหัว)", 60, function(state)
+    getgenv().RealHeadLock = state
+    task.spawn(function()
+        local localPlayer = game.Players.LocalPlayer
+        local camera = workspace.CurrentCamera
+        
+        while getgenv().RealHeadLock do
+            task.wait()
+            local targetHead = nil
+            local shortestDistance = math.huge
+            
+            for _, player in ipairs(game.Players:GetPlayers()) do
+                if player ~= localPlayer and player.Character then
+                    local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+                    local head = player.Character:FindFirstChild("Head")
+                    
+                    if humanoid and humanoid.Health > 0 and head then
+                        -- คำนวณระยะห่างจากเป้าเล็งกลางจอ
+                        local screenPos, onScreen = camera:WorldToViewportPoint(head.Position)
+                        if onScreen then
+                            local screenCenter = Vector2.new(camera.ViewportSize.X / 2, camera.ViewportSize.Y / 2)
+                            local distance = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
+                            
+                            if distance < shortestDistance then
+                                shortestDistance = distance
+                                targetHead = head
+                            end
+                        end
+                    end
+                end
+            end
+            
+            -- ล็อคมุมกล้องไปที่หัวเป้าหมายทันที
+            if targetHead then
+                camera.CFrame = CFrame.new(camera.CFrame.Position, targetHead.Position)
+            end
+        end
+    end)
+end)
+
+-- ==========================================
+-- 👁️ 3. ระบบ ESP (มองทะลุกำแพง)
+-- ==========================================
+createToggle("3. ESP Player (มองทะลุ)", 110, function(state)
+    getgenv().ESPEnabled = state
+    local function applyESP(player)
+        if player == game.Players.LocalPlayer then return end
+        local char = player.Character
+        if char then
+            if getgenv().ESPEnabled then
+                if not char:FindFirstChild("Highlight_ESP") then
+                    local hl = Instance.new("Highlight")
+                    hl.Name = "Highlight_ESP"
+                    hl.Adornee = char
+                    hl.FillColor = Color3.fromRGB(255, 0, 0)
+                    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                    hl.Parent = char
+                end
+            else
+                if char:FindFirstChild("Highlight_ESP") then
+                    char.Highlight_ESP:Destroy()
+                end
+            end
+        end
+    end
+
+    for _, p in ipairs(game.Players:GetPlayers()) do
+        applyESP(p)
+        p.CharacterAdded.Connect(function()
+            task.wait(1)
+            applyESP(p)
+        end)
+    end
+end)
+
+-- แจ้งเตือนความสำเร็จ
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Delta iOS Loaded";
+    Text = "✅ โหลดสคริปต์สำเร็จ! เปิดใช้งานเป้าเล็งและล็อคหัวได้เลย";
+    Duration = 4;
+})
