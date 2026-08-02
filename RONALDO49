@@ -1,0 +1,371 @@
+-- PISIT HUB UI Style & Script for Delta (iOS)
+-- Features: 2D Box ESP, WalkSpeed Slider, Teleport to Player, Team-only Head Lock
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- ลบ UI เก่าทิ้งถ้ามี
+if CoreGui:FindFirstChild("PisitHubUI") then
+    CoreGui.PisitHubUI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "PisitHubUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Main Frame (สไตล์ธีมเข้มขอบฟ้า/โมเดิร์น)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(12, 15, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.5, -230, 0.5, -190)
+MainFrame.Size = UDim2.new(0, 460, 0, 380)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 12)
+UICorner.Parent = MainFrame
+
+-- TopBar
+local TopBar = Instance.new("Frame")
+TopBar.Parent = MainFrame
+TopBar.BackgroundColor3 = Color3.fromRGB(18, 24, 38)
+TopBar.Size = UDim2.new(1, 0, 0, 45)
+
+local TopBarCorner = Instance.new("UICorner")
+TopBarCorner.CornerRadius = UDim.new(0, 12)
+TopBarCorner.Parent = TopBar
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Parent = TopBar
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Position = UDim2.new(0, 15, 0, 0)
+TitleLabel.Size = UDim2.new(1, -15, 1, 0)
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Text = "PISIT HUB — EXCLUSIVE SCRIPT"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 15
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Parent = TopBar
+CloseButton.BackgroundColor3 = Color3.fromRGB(210, 50, 50)
+CloseButton.Position = UDim2.new(1, -38, 0.5, -12)
+CloseButton.Size = UDim2.new(0, 24, 0, 24)
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextSize = 13
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 6)
+CloseCorner.Parent = CloseButton
+
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Scrolling Content
+local ContentScroll = Instance.new("ScrollingFrame")
+ContentScroll.Parent = MainFrame
+ContentScroll.BackgroundTransparency = 1
+ContentScroll.Position = UDim2.new(0, 10, 0, 55)
+ContentScroll.Size = UDim2.new(1, -20, 1, -65)
+ContentScroll.CanvasSize = UDim2.new(0, 0, 0, 340)
+ContentScroll.ScrollBarThickness = 4
+
+-- ฟังก์ชันสร้าง Toggle Button
+local function createToggle(name, posY, callback)
+    local Label = Instance.new("TextLabel")
+    Label.Parent = ContentScroll
+    Label.BackgroundTransparency = 1
+    Label.Position = UDim2.new(0, 10, 0, posY)
+    Label.Size = UDim2.new(0, 260, 0, 35)
+    Label.Font = Enum.Font.GothamSemibold
+    Label.Text = name
+    Label.TextColor3 = Color3.fromRGB(220, 225, 240)
+    Label.TextSize = 13
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Parent = ContentScroll
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 45, 70)
+    ToggleBtn.Position = UDim2.new(1, -75, 0, posY + 2)
+    ToggleBtn.Size = UDim2.new(0, 65, 0, 30)
+    ToggleBtn.Font = Enum.Font.GothamBold
+    ToggleBtn.Text = "OFF"
+    ToggleBtn.TextColor3 = Color3.fromRGB(180, 190, 210)
+    ToggleBtn.TextSize = 12
+
+    local BtnCorner = Instance.new("UICorner")
+    BtnCorner.CornerRadius = UDim.new(0, 6)
+    BtnCorner.Parent = ToggleBtn
+
+    local active = false
+    ToggleBtn.MouseButton1Click:Connect(function()
+        active = not active
+        if active then
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+            ToggleBtn.Text = "ON"
+            ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            ToggleBtn.BackgroundColor3 = Color3.fromRGB(35, 45, 70)
+            ToggleBtn.Text = "OFF"
+            ToggleBtn.TextColor3 = Color3.fromRGB(180, 190, 210)
+        end
+        callback(active)
+    end)
+end
+
+-- ฟังก์ชันสร้าง Slider สำหรับ WalkSpeed
+local function createSlider(name, posY, min, max, default, callback)
+    local Label = Instance.new("TextLabel")
+    Label.Parent = ContentScroll
+    Label.BackgroundTransparency = 1
+    Label.Position = UDim2.new(0, 10, 0, posY)
+    Label.Size = UDim2.new(0, 200, 0, 20)
+    Label.Font = Enum.Font.GothamSemibold
+    Label.Text = name .. ": " .. default
+    Label.TextColor3 = Color3.fromRGB(220, 225, 240)
+    Label.TextSize = 13
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+
+    local SliderBar = Instance.new("Frame")
+    SliderBar.Parent = ContentScroll
+    SliderBar.BackgroundColor3 = Color3.fromRGB(35, 45, 70)
+    SliderBar.Position = UDim2.new(0, 10, 0, posY + 22)
+    SliderBar.Size = UDim2.new(1, -30, 0, 10)
+
+    local BarCorner = Instance.new("UICorner")
+    BarCorner.CornerRadius = UDim.new(1, 0)
+    BarCorner.Parent = SliderBar
+
+    local SliderFill = Instance.new("Frame")
+    SliderFill.Parent = SliderBar
+    SliderFill.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+    SliderFill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+
+    local FillCorner = Instance.new("UICorner")
+    FillCorner.CornerRadius = UDim.new(1, 0)
+    FillCorner.Parent = SliderFill
+
+    local TriggerButton = Instance.new("TextButton")
+    TriggerButton.Parent = SliderBar
+    TriggerButton.BackgroundTransparency = 1
+    TriggerButton.Size = UDim2.new(1, 0, 1, 0)
+    TriggerButton.Text = ""
+
+    local dragging = false
+    TriggerButton.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+
+    game:GetService("UserInputService").InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+
+    game:GetService("UserInputService").InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local pos = math.clamp((input.Position.X - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+            SliderFill.Size = UDim2.new(pos, 0, 1, 0)
+            local val = math.floor(min + ((max - min) * pos))
+            Label.Text = name .. ": " .. val
+            callback(val)
+        end
+    end)
+end
+
+-- ==========================================
+-- 1. 2D BOX ESP (Real-time Drawing API)
+-- ==========================================
+local espBoxes = {}
+local espEnabled = false
+
+local function removeESP(player)
+    if espBoxes[player] then
+        for _, line in pairs(espBoxes[player]) do
+            pcall(function() line:Remove() end)
+        end
+        espBoxes[player] = nil
+    end
+end
+
+createToggle("1. 2D Box ESP (สีดำเรียลไทม์)", 10, function(state)
+    espEnabled = state
+    if not espEnabled then
+        for player, _ in pairs(espBoxes) do
+            removeESP(player)
+        end
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            if espEnabled and player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChildOfClass("Humanoid") and player.Character.Humanoid.Health > 0 then
+                if not espBoxes[player] then
+                    espBoxes[player] = {
+                        Top = Drawing.new("Line"),
+                        Bottom = Drawing.new("Line"),
+                        Left = Drawing.new("Line"),
+                        Right = Drawing.new("Line")
+                    }
+                    for _, line in pairs(espBoxes[player]) do
+                        line.Visible = false
+                        line.Color = Color3.fromRGB(0, 0, 0) -- สีดำ
+                        line.Thickness = 1.5
+                    end
+                end
+
+                local char = player.Character
+                local rootPart = char.HumanoidRootPart
+                local cf = rootPart.CFrame
+                local topPos = (cf + Vector3.new(0, 3, 0)).Position
+                local bottomPos = (cf - Vector3.new(0, 3.5, 0)).Position
+
+                local topScreen, topVisible = Camera:WorldToViewportPoint(topPos)
+                local botScreen, botVisible = Camera:WorldToViewportPoint(bottomPos)
+
+                if topVisible or botVisible then
+                    local height = math.abs(topScreen.Y - botScreen.Y)
+                    local width = height / 2
+                    local boxX = topScreen.X - width / 2
+                    local boxY = topScreen.Y
+
+                    local boxes = espBoxes[player]
+                    boxes.Top.From = Vector2.new(boxX, boxY)
+                    boxes.Top.To = Vector2.new(boxX + width, boxY)
+
+                    boxes.Bottom.From = Vector2.new(boxX, boxY + height)
+                    boxes.Bottom.To = Vector2.new(boxX + width, boxY + height)
+
+                    boxes.Left.From = Vector2.new(boxX, boxY)
+                    boxes.Left.To = Vector2.new(boxX, boxY + height)
+
+                    boxes.Right.From = Vector2.new(boxX + width, boxY)
+                    boxes.Right.To = Vector2.new(boxX + width, boxY + height)
+
+                    for _, line in pairs(boxes) do line.Visible = true end
+                else
+                    for _, line in pairs(espBoxes[player]) do line.Visible = false end
+                end
+            else
+                removeESP(player)
+            end
+        end
+    end
+end)
+
+-- ==========================================
+-- 2. WALKSPEED (Slider 16 ถึง 200)
+-- ==========================================
+local walkSpeedEnabled = false
+local currentSpeed = 16
+
+createToggle("2. เปิด-ปิด ปรับความเร็ววิ่ง", 60, function(state)
+    walkSpeedEnabled = state
+end)
+
+createSlider("ความเร็ว (WalkSpeed)", 105, 16, 200, 16, function(val)
+    currentSpeed = val
+end)
+
+RunService.Heartbeat:Connect(function()
+    if walkSpeedEnabled and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+        LocalPlayer.Character.Humanoid.WalkSpeed = currentSpeed
+    end
+end)
+
+-- ==========================================
+-- 3. TELEPORT TO PLAYER
+-- ==========================================
+local tpLabel = Instance.new("TextLabel")
+tpLabel.Parent = ContentScroll
+tpLabel.BackgroundTransparency = 1
+tpLabel.Position = UDim2.new(0, 10, 0, 175)
+tpLabel.Size = UDim2.new(0, 260, 0, 20)
+tpLabel.Font = Enum.Font.GothamSemibold
+tpLabel.Text = "3. วาร์ปไปหาผู้เล่นอื่น (เลือกคนแรกในเซิร์ฟ)"
+tpLabel.TextColor3 = Color3.fromRGB(220, 225, 240)
+tpLabel.TextSize = 13
+tpLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+local TpButton = Instance.new("TextButton")
+TpButton.Parent = ContentScroll
+TpButton.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+TpButton.Position = UDim2.new(0, 10, 0, 200)
+TpButton.Size = UDim2.new(1, -20, 0, 32)
+TpButton.Font = Enum.Font.GothamBold
+TpButton.Text = "TELEPORT TO RANDOM PLAYER"
+TpButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+TpButton.TextSize = 12
+
+local TpCorner = Instance.new("UICorner")
+TpCorner.CornerRadius = UDim.new(0, 6)
+TpCorner.Parent = TpButton
+
+TpButton.MouseButton1Click:Connect(function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                LocalPlayer.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame + Vector3.new(0, 3, 0)
+                break
+            end
+        end
+    end
+end)
+
+-- ==========================================
+-- 4. TEAM-ONLY HEAD LOCK (ล็อคหัวเฉพาะฝั่งตรงข้าม)
+-- ==========================================
+createToggle("4. ล็อคหัวเฉพาะฝั่งตรงข้าม (Aim Lock)", 250, function(state)
+    getgenv().TeamHeadLock = state
+    task.spawn(function()
+        while getgenv().TeamHeadLock do
+            task.wait()
+            local targetHead = nil
+            local shortestDist = math.huge
+
+            for _, player in ipairs(Players:GetPlayers()) do
+                -- เช็คเงื่อนไขแยกทีม (รองรับระบบ Team ของ Roblox ปกติ)
+                if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+                    local isEnemy = true
+                    if LocalPlayer.Team and player.Team and LocalPlayer.Team == player.Team then
+                        isEnemy = false -- ถ้าอยู่ทีมเดียวกันจะไม่ล็อค
+                    end
+
+                    if isEnemy then
+                        local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+                        local head = player.Character.Head
+                        if humanoid and humanoid.Health > 0 then
+                            local screenPos, onScreen = Camera:WorldToViewportPoint(head.Position)
+                            if onScreen then
+                                local centerScreen = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                                local dist = (Vector2.new(screenPos.X, screenPos.Y) - centerScreen).Magnitude
+                                if dist < shortestDist then
+                                    shortestDist = dist
+                                    targetHead = head
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+
+            if targetHead then
+                Camera.CFrame = CFrame.new(Camera.CFrame.Position, targetHead.Position)
+            end
+        end
+    end)
+end)
