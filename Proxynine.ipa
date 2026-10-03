@@ -1,0 +1,66 @@
+import time
+import sys
+
+class FreeFireProxyApp:
+    def __init__(self):
+        self.is_authenticated = False
+        self.is_connected = False
+        # สถานะฟังก์ชัน
+        self.features = {
+            "aim_lock": False,    # ดูดหัวศัตรู
+            "speed_hack": False,  # วิ่งไว
+            "invisible": False    # หหายตัว
+        }
+
+    def login(self):
+        print("=== ยินดีต้อนรับสู่ Free Fire Proxy App ===")
+        while not self.is_authenticated:
+            password = input("กรุณาใส่รหัสผ่านเพื่อเข้าสู่ระบบ: ")
+            if password == "1919":
+                print("[+] รหัสผ่านถูกต้อง! เข้าสู่ระบบสำเร็จ\n")
+                self.is_authenticated = True
+            else:
+                print("[-] รหัสผ่านไม่ถูกต้อง! (รหัสผ่านคือ 1919)\n")
+
+    def activate_connection(self):
+        print("--- ระบบตั้งค่าความปลอดภัย ---")
+        input("กดปุ่ม [Activate] เพื่อเชื่อมต่อกับเกม Free Fire: ")
+        print("[*] กำลังเชื่อมต่อระบบ Proxy กับ Free Fire...")
+        time.sleep(1.5)
+        self.is_connected = True
+        print("[+] เชื่อมต่อกับเกม Free Fire สำเร็จแล้ว!\n")
+
+    def dashboard(self):
+        while self.is_connected:
+            print("=" * 40)
+            print("แผงควบคุมฟังก์ชัน (Control Panel)")
+            print("=" * 40)
+            print(1, f"ดูดหัวศัตรู (Aim Lock) : {'[เปิด]' if self.features['aim_lock'] else '[ปิด]'}")
+            print(2, f"วิ่งไว (Speed Hack)   : {'[เปิด]' if self.features['speed_hack'] else '[ปิด]'}")
+            print(3, f"หายตัว (Invisible)    : {'[เปิด]' if self.features['invisible'] else '[ปิด]'}")
+            print("4. ออกจากระบบ / ปิดแอป")
+            print("-" * 40)
+            
+            choice = input("เลือกหมายเลขฟังก์ชันที่ต้องการเปิด/ปิด (1-4): ")
+            
+            if choice == "1":
+                self.features["aim_lock"] = not self.features["aim_lock"]
+                print(f"-> ดูดหัวศัตรู: {'เปิดใช้งาน' if self.features['aim_lock'] else 'ปิดใช้งาน'}\n")
+            elif choice == "2":
+                self.features["speed_hack"] = not self.features["speed_hack"]
+                print(f"-> วิ่งไว: {'เปิดใช้งาน' if self.features['speed_hack'] else 'ปิดใช้งาน'}\n")
+            elif choice == "3":
+                self.features["invisible"] = not self.features["invisible"]
+                print(f"-> หายตัว: {'เปิดใช้งาน' if self.features['invisible'] else 'ปิดใช้งาน'}\n")
+            elif choice == "4":
+                print("กำลังออกจากระบบ...")
+                self.is_connected = False
+                break
+            else:
+                print("[-] กรุณาเลือกตัวเลข 1 - 4 เท่านั้น\n")
+
+if __name__ == "__main__":
+    app = FreeFireProxyApp()
+    app.login()
+    app.activate_connection()
+    app.dashboard()
